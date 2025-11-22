@@ -1,0 +1,26 @@
+# Backend
+backend/studyhub-backend/node_modules/
+backend/studyhub-backend/dist/
+backend/studyhub-backend/.env
+
+# Frontend (если есть)
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+
+# Root
+node_modules/
+dist/
+.env
+
+# IDE
+.idea/
+.vscode/
+
+# Logs
+logs/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

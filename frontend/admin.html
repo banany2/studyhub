@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyHUB – Admin Panel</title>
+
+    <style>
+        .delete-btn-course {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            padding: 6px 10px;
+            background: #ef4444;
+            border: none;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #e9edf3;
+            margin: 0;
+            padding: 30px;
+        }
+
+        /* HEADER */
+        .header {
+            font-size: 26px;
+            font-weight: 700;
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logout-btn {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        /* GRID */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 25px;
+        }
+
+        /* CARD */
+        .card {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 22px;
+            min-height: 260px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
+        .card-header {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .add-btn {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            font-size: 14px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .delete-btn {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            font-size: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+
+        .course-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .course-box {
+            padding: 18px;
+            border-radius: 12px;
+            color: white;
+            font-weight: 700;
+            height: 130px;
+            position: relative;
+        }
+
+        .course-sub {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .blue { background: #2563eb; }
+        .purple { background: #7c3aed; }
+        .orange { background: #f59e0b; }
+        .green { background: #10b981; }
+
+        /* Students */
+        .student-row {
+            padding: 10px 0;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            align-items: center;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            background: #dbeafe;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: 700;
+            margin-right: 12px;
+        }
+
+        /* Assignments */
+        .assignment-row {
+            padding: 12px 0;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* MODAL */
+        .modal-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.45);
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal {
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            width: 360px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+        }
+
+        .modal h2 {
+            margin: 0 0 15px 0;
+            text-align: center;
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 12px;
+        }
+
+        .field label {
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+
+        .field input,
+        .field select {
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            font-size: 15px;
+        }
+
+        .modal-btn {
+            width: 100%;
+            padding: 12px;
+            background: #2563eb;
+            border: none;
+            color: white;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        table {
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        table td, table th {
+            padding: 8px;
+            background: white;
+            border: 1px solid #e5e7eb;
+        }
+
+        th {
+            background: #f1f5f9;
+            font-weight: 700;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="header">
+    Admin Panel
+    <button class="logout-btn" onclick="logout()">Logout</button>
+</div>
+
+<div class="grid">
+
+    <!-- COURSES -->
+    <div class="card">
+        <div class="card-header">
+            Courses
+            <button class="add-btn" onclick="openModal('courseModal')">Add</button>
+        </div>
+        <div class="course-grid" id="courseGrid"></div>
+    </div>
+
+    <!-- ASSIGNMENTS -->
+    <div class="card">
+        <div class="card-header">
+            Assignments
+            <button class="add-btn" onclick="openModal('assignmentModal')">Add</button>
+        </div>
+        <div id="assignmentsList"></div>
+    </div>
+
+    <!-- STUDENTS -->
+    <div class="card">
+        <div class="card-header">
+            Students
+            <button class="add-btn" onclick="openModal('studentModal')">Add</button>
+        </div>
+        <div id="studentsList"></div>
+    </div>
+
+    <!-- GRADES -->
+    <div class="card">
+        <div class="card-header">Grades</div>
+        <table id="gradesTable" width="100%"></table>
+    </div>
+
+</div>
+
+
+<!-- STUDENT MODAL -->
+<div class="modal-bg" id="studentModal">
+    <div class="modal">
+        <h2>Add Student</h2>
+
+        <div class="field">
+            <label>Name</label>
+            <input id="studentName">
+        </div>
+
+        <div class="field">
+            <label>Email</label>
+            <input id="studentEmail">
+        </div>
+
+        <button class="modal-btn" onclick="addStudent()">Create</button>
+    </div>
+</div>
+
+<!-- COURSE MODAL -->
+<div class="modal-bg" id="courseModal">
+    <div class="modal">
+        <h2>Add Course</h2>
+
+        <div class="field">
+            <label>Title</label>
+            <input id="courseTitle">
+        </div>
+
+        <div class="field">
+            <label>Teacher</label>
+            <select id="courseTeacher"></select>
+        </div>
+
+        <div class="field">
+            <label>Color</label>
+            <select id="courseColor">
+                <option value="">Select color</option>
+                <option value="blue">Blue</option>
+                <option value="purple">Purple</option>
+                <option value="orange">Orange</option>
+                <option value="green">Green</option>
+            </select>
+        </div>
+
+        <button class="modal-btn" onclick="addCourse()">Create</button>
+    </div>
+</div>
+
+<!-- ASSIGNMENT MODAL -->
+<div class="modal-bg" id="assignmentModal">
+    <div class="modal">
+        <h2>Add Assignment</h2>
+
+        <div class="field">
+            <label>Title</label>
+            <input id="assignmentTitle">
+        </div>
+
+        <div class="field">
+            <label>Deadline</label>
+            <input id="assignmentDeadline" placeholder="2025-01-15">
+        </div>
+
+        <div class="field">
+            <label>Course</label>
+            <select id="assignmentCourse"></select>
+        </div>
+
+        <button class="modal-btn" onclick="addAssignment()">Create</button>
+    </div>
+</div>
+
+<script>
+    const API = "http://localhost:3009";
+
+    /* ---------------- AUTH ---------------- */
+
+    function logout() {
+        localStorage.clear();
+        window.location.href = "login.html";
+    }
+
+    const role = localStorage.getItem("userRole");
+    if (!role || role !== "ADMIN") {
+        window.location.href = "login.html";
+    }
+
+    /* ---------------- MODALS ---------------- */
+
+    function openModal(id) {
+        document.getElementById(id).style.display = "flex";
+    }
+
+    function closeModal(id) {
+        document.getElementById(id).style.display = "none";
+    }
+
+    window.onclick = (e) => {
+        document.querySelectorAll(".modal-bg").forEach(m => {
+            if (e.target === m) m.style.display = "none";
+        });
+    };
+
+    /* ---------------- LOAD DATA ---------------- */
+
+    async function loadData() {
+        const [courses, users, assignments, grades] = await Promise.all([
+            fetch(API + "/courses").then(r => r.json()),
+            fetch(API + "/users").then(r => r.json()),
+            fetch(API + "/assignments").then(r => r.json()),
+            fetch(API + "/grades").then(r => r.json())
+        ]);
+
+        /* TEACHERS LIST FOR COURSE CREATION */
+        const teacherSelect = document.getElementById("courseTeacher");
+        teacherSelect.innerHTML = "";
+        users
+            .filter(u => u.role === "TEACHER")
+            .forEach(u => {
+                teacherSelect.innerHTML += `<option value="${u.id}">${u.name}</option>`;
+            });
+
+        /* COURSES GRID */
+        const courseGrid = document.getElementById("courseGrid");
+        courseGrid.innerHTML = "";
+        courses.forEach(c => {
+            courseGrid.innerHTML += `
+                <div class="course-box ${c.color}">
+                    ${c.title}
+                    <div class="course-sub">Teacher: ${c.teacher?.name}</div>
+                    <button class="delete-btn" onclick="deleteCourse(${c.id})">Delete</button>
+                </div>
+            `;
+        });
+
+        /* COURSES FOR ASSIGNMENTS */
+        const assignmentCourse = document.getElementById("assignmentCourse");
+        assignmentCourse.innerHTML = "";
+        courses.forEach(c => {
+            assignmentCourse.innerHTML += `<option value="${c.id}">${c.title}</option>`;
+        });
+
+        /* STUDENTS LIST */
+        const studentsList = document.getElementById("studentsList");
+        studentsList.innerHTML = "";
+        users
+            .filter(u => u.role === "STUDENT")
+            .forEach(s => {
+                studentsList.innerHTML += `
+                    <div class="student-row">
+                        <div class="avatar">${s.name[0]}</div>
+                        ${s.name}
+                        <button class="delete-btn" onclick="deleteStudent(${s.id})">Delete</button>
+                    </div>
+                `;
+            });
+
+        /* ASSIGNMENTS LIST */
+        const assignmentsList = document.getElementById("assignmentsList");
+        assignmentsList.innerHTML = "";
+        assignments.forEach(a => {
+            assignmentsList.innerHTML += `
+                <div class="assignment-row">
+                    ${a.title} — ${a.deadline}
+                    <button class="delete-btn" onclick="deleteAssignment(${a.id})">Delete</button>
+                </div>
+            `;
+        });
+
+        /* GRADES TABLE */
+        const table = document.getElementById("gradesTable");
+        table.innerHTML = `
+            <tr>
+                <th>Student</th>
+                <th>Course</th>
+                <th>Assignment</th>
+                <th>Grade</th>
+            </tr>
+        `;
+
+        grades.forEach(g => {
+            table.innerHTML += `
+                <tr>
+                    <td>${g.student?.name}</td>
+                    <td>${g.course?.title}</td>
+                    <td>${g.assignment?.title}</td>
+                    <td>${g.value}</td>
+                </tr>
+            `;
+        });
+    }
+
+
+
+    /* ---------------- DELETE FUNCTIONS ---------------- */
+
+    async function deleteCourse(id) {
+        if (!confirm("Delete this course?")) return;
+        await fetch(`${API}/courses/${id}`, { method: "DELETE" });
+        loadData();
+    }
+
+    async function deleteAssignment(id) {
+        if (!confirm("Delete this assignment?")) return;
+        await fetch(`${API}/assignments/${id}`, { method: "DELETE" });
+        loadData();
+    }
+
+    async function deleteStudent(id) {
+        if (!confirm("Delete this student?")) return;
+        await fetch(`${API}/users/${id}`, { method: "DELETE" });
+        loadData();
+    }
+
+    /* ---------------- CREATE FUNCTIONS ---------------- */
+
+    async function addStudent() {
+        const name = studentName.value.trim();
+        const email = studentEmail.value.trim();
+        if (!name || !email) return alert("Fill all fields");
+
+        await fetch(API + "/users", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, email, password: "1234", role: "STUDENT" })
+        });
+
+        closeModal("studentModal");
+        loadData();
+    }
+
+    async function addCourse() {
+        const title = courseTitle.value.trim();
+        const teacherId = courseTeacher.value;
+        const color = courseColor.value;
+
+        if (!title || !teacherId || !color) return alert("Fill all fields");
+
+        await fetch(API + "/courses", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ title, teacherId, color })
+        });
+
+        closeModal("courseModal");
+        loadData();
+    }
+
+    async function addAssignment() {
+        const title = assignmentTitle.value.trim();
+        const deadline = assignmentDeadline.value.trim();
+        const courseId = assignmentCourse.value;
+
+        if (!title || !deadline || !courseId) return alert("Fill all fields");
+
+        await fetch(API + "/assignments", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ title, deadline, courseId })
+        });
+
+        closeModal("assignmentModal");
+        loadData();
+    }
+
+    /* ---------------- INIT ---------------- */
+    loadData();
+
+</script>
+
+</body>
+</html>

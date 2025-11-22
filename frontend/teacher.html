@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyHUB – Teacher Panel</title>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #e9edf3;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .header {
+            font-size: 26px;
+            font-weight: 700;
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logout-btn {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 25px;
+        }
+
+        .card {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 22px;
+            min-height: 220px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
+        .card-header {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .add-btn {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            font-size: 14px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .course-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .course-box {
+            padding: 18px;
+            border-radius: 12px;
+            color: white;
+            font-weight: 700;
+            height: 110px;
+        }
+
+        .blue { background: #2563eb; }
+        .purple { background: #7c3aed; }
+        .orange { background: #f59e0b; }
+        .green { background: #10b981; }
+
+        .assignment-row {
+            padding: 12px 0;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* MODALS */
+        .modal-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.45);
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal {
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            width: 360px;
+        }
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 14px;
+        }
+
+        .field label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .field input,
+        .field select {
+            padding: 12px;
+            font-size: 15px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="header">
+    Teacher Panel
+    <button class="logout-btn" onclick="logout()">Logout</button>
+</div>
+
+<div class="grid">
+
+    <div class="card">
+        <div class="card-header">My Courses</div>
+        <div class="course-grid" id="courseGrid"></div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            Assignments
+            <button class="add-btn" onclick="openModal('assignmentModal')">Add</button>
+        </div>
+        <div id="assignmentsList"></div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">Student Submissions</div>
+        <div id="submissionsList"></div>
+    </div>
+
+</div>
+
+<!-- ASSIGNMENT MODAL -->
+<div class="modal-bg" id="assignmentModal">
+    <div class="modal">
+        <h2>Add Assignment</h2>
+
+        <div class="field">
+            <label>Title</label>
+            <input id="assignmentTitle">
+        </div>
+
+        <div class="field">
+            <label>Deadline</label>
+            <input id="assignmentDeadline" placeholder="2025-01-20">
+        </div>
+
+        <div class="field">
+            <label>Select Course</label>
+            <select id="assignmentCourse"></select>
+        </div>
+
+        <button class="add-btn" onclick="addAssignment()">Create</button>
+    </div>
+</div>
+
+<!-- GRADE MODAL -->
+<div class="modal-bg" id="gradeModal">
+    <div class="modal">
+        <h2>Set Grade</h2>
+
+        <div class="field">
+            <label>Grade (0–100)</label>
+            <input id="gradeValue" type="number" min="0" max="100">
+        </div>
+
+        <button class="add-btn" onclick="submitGrade()">Save</button>
+    </div>
+</div>
+
+<script>
+    const API = "http://localhost:3009";
+    const teacherId = Number(localStorage.getItem("userId"));
+
+    if (localStorage.getItem("userRole") !== "TEACHER") {
+        window.location.href = "login.html";
+    }
+
+    function logout() {
+        localStorage.clear();
+        window.location.href = "login.html";
+    }
+
+    function openModal(id) {
+        document.getElementById(id).style.display = "flex";
+    }
+
+    function closeModal(id) {
+        document.getElementById(id).style.display = "none";
+    }
+
+    window.onclick = (e) => {
+        document.querySelectorAll(".modal-bg").forEach(m => {
+            if (e.target === m) m.style.display = "none";
+        });
+    };
+
+    /* ---------------- LOAD DATA -------------- */
+
+    async function loadData() {
+        const courses = await fetch(API + "/courses").then(r => r.json());
+        const assignments = await fetch(API + "/assignments").then(r => r.json());
+
+        /* COURSES */
+        const courseGrid = document.getElementById("courseGrid");
+        courseGrid.innerHTML = "";
+        courses.forEach(c => {
+            if (c.teacher?.id === teacherId) {
+                courseGrid.innerHTML += `
+                    <div class="course-box ${c.color}">
+                        ${c.title}
+                        <div class="course-sub">Teacher: ${c.teacher?.name}</div>
+                    </div>
+                `;
+            }
+        });
+
+        /* SELECT FOR ASSIGNMENTS */
+        const assignmentCourse = document.getElementById("assignmentCourse");
+        assignmentCourse.innerHTML = "";
+        courses
+            .filter(c => c.teacher?.id === teacherId)
+            .forEach(c => {
+                assignmentCourse.innerHTML += `<option value="${c.id}">${c.title}</option>`;
+            });
+
+        /* TEACHER'S ASSIGNMENTS */
+        const assignmentsList = document.getElementById("assignmentsList");
+        assignmentsList.innerHTML = "";
+        assignments
+            .filter(a => a.course?.teacher?.id === teacherId)
+            .forEach(a => {
+                assignmentsList.innerHTML += `
+                    <div class="assignment-row">
+                        ${a.title}
+                        <span>${a.deadline}</span>
+                    </div>
+                `;
+            });
+
+        loadSubmissions();
+    }
+
+    /* ---------------- SUBMISSIONS -------------- */
+
+    let currentSubmissionId = null;
+
+    function openGrade(id) {
+        currentSubmissionId = id;
+        document.getElementById("gradeModal").style.display = "flex";
+    }
+
+    async function submitGrade() {
+        const grade = Number(document.getElementById("gradeValue").value);
+
+        if (isNaN(grade) || grade < 0 || grade > 100) {
+            alert("Enter grade 0–100");
+            return;
+        }
+
+        await fetch(`${API}/submissions/${currentSubmissionId}/grade`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ grade })
+        });
+
+        document.getElementById("gradeModal").style.display = "none";
+        loadSubmissions();
+    }
+
+    async function loadSubmissions() {
+        const submissions = await fetch(`${API}/submissions/teacher/${teacherId}`)
+            .then(r => r.json());
+
+        const box = document.getElementById("submissionsList");
+        box.innerHTML = "";
+
+        if (!submissions.length) {
+            box.innerHTML = "<i>No submissions yet</i>";
+            return;
+        }
+
+        submissions.forEach(s => {
+            box.innerHTML += `
+            <div class="assignment-row">
+                <div>
+                    <b>${s.student.name}</b> – ${s.assignment.title}<br>
+                    ${s.fileUrl ? `📎 <a href="${API}/${s.fileUrl}" target="_blank">Open File</a>` : "No file"}
+                </div>
+
+                <button class="add-btn" onclick="openGrade(${s.id})">
+                    Grade
+                </button>
+            </div>
+        `;
+        });
+    }
+
+    /* ---------------- ADD ASSIGNMENT -------------- */
+
+    async function addAssignment() {
+        const title = assignmentTitle.value.trim();
+        const deadline = assignmentDeadline.value.trim();
+        const courseId = assignmentCourse.value;
+
+        if (!title || !deadline || !courseId) return alert("Fill all fields");
+
+        await fetch(API + "/assignments", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ title, deadline, courseId })
+        });
+
+        closeModal("assignmentModal");
+        loadData();
+    }
+
+    /* ---------------- INIT -------------- */
+    loadData();
+
+</script>
+
+</body>
+</html>

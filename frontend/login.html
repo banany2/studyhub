@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyHUB – Login</title>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #eef1f7;
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .box {
+            background: white;
+            padding: 35px;
+            border-radius: 16px;
+            width: 350px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+        }
+
+        h1 {
+            text-align: center;
+            margin-top: 0;
+            margin-bottom: 25px;
+            color: #1e293b;
+        }
+
+        .field {
+            margin-bottom: 15px;
+        }
+
+        label {
+            font-size: 14px;
+            color: #374151;
+        }
+
+        input, select {
+            width: 100%;
+            margin-top: 6px;
+            padding: 12px;
+            font-size: 15px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background: #2563eb;
+            color: white;
+            border-radius: 8px;
+            border: none;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .btn:hover {
+            background: #1e4ecf;
+        }
+
+        .green {
+            background: #10b981;
+        }
+        .green:hover {
+            background: #0b815f;
+        }
+
+        .error {
+            color: red;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="box">
+    <h1>StudyHUB</h1>
+
+    <div class="field">
+        <label>Email</label>
+        <input id="email" placeholder="your@email.com">
+    </div>
+
+    <div class="field">
+        <label>Password</label>
+        <input id="password" type="password" placeholder="••••••">
+    </div>
+
+    <button class="btn" onclick="login()">Login</button>
+
+    <hr style="margin: 25px 0; opacity: 0.4;">
+
+    <h3 style="margin-top:0;">Create Account</h3>
+
+    <div class="field">
+        <label>Name</label>
+        <input id="regName" placeholder="Your name">
+    </div>
+
+    <div class="field">
+        <label>Email</label>
+        <input id="regEmail" placeholder="email">
+    </div>
+
+    <div class="field">
+        <label>Password</label>
+        <input id="regPassword" type="password" placeholder="password">
+    </div>
+
+    <div class="field">
+        <label>Select Role</label>
+        <select id="regRole">
+            <option value="STUDENT">Student</option>
+            <option value="TEACHER">Teacher</option>
+        </select>
+    </div>
+
+    <button class="btn green" onclick="register()">Register</button>
+
+    <div id="error" class="error"></div>
+</div>
+
+<script>
+    const API = "http://localhost:3009";
+    function validateEmail(email) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    }
+    async function login() {
+        const email = document.getElementById("email").value.trim();
+        const pass = document.getElementById("password").value.trim();
+        const error = document.getElementById("error");
+        error.textContent = "";
+
+        if (!email || !pass) {
+            error.textContent = "Enter email and password!";
+            return;
+        }
+
+        const res = await fetch(`${API}/users?email=${email}`);
+        const users = await res.json();
+
+        if (!users.length) {
+            error.textContent = "User not found!";
+            return;
+        }
+
+        const user = users[0];
+
+        if (user.password !== pass) {
+            error.textContent = "Wrong password!";
+            return;
+        }
+
+        localStorage.setItem("userId", user.id);
+        localStorage.setItem("userRole", user.role);
+        localStorage.setItem("userName", user.name);
+
+        if (user.role === "ADMIN") {
+            window.location.href = "admin.html";
+        }
+        else if (user.role === "TEACHER") {
+            window.location.href = "teacher.html";
+        }
+        else {
+            window.location.href = "student.html";
+        }
+    }
+
+    async function register() {
+        const name = document.getElementById("regName").value.trim();
+        const email = document.getElementById("regEmail").value.trim();
+        const password = document.getElementById("regPassword").value.trim();
+        const role = document.getElementById("regRole").value;
+        const error = document.getElementById("error");
+
+        error.textContent = "";
+
+        if (!name || !email || !password) {
+            error.textContent = "Please fill all fields!";
+            return;
+        }
+
+        if (!validateEmail(email)) {
+            error.textContent = "Invalid email format!";
+            return;
+        }
+
+        const check = await fetch(`${API}/users?email=${email}`);
+        const exists = await check.json();
+
+        if (exists.length > 0) {
+            error.textContent = "Email already used!";
+            return;
+        }
+
+        const res = await fetch(`${API}/users`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, email, password, role })
+        });
+
+        if (res.status === 400) {
+            const data = await res.json();
+            error.textContent = data.message || "Error creating account!";
+            return;
+        }
+
+        if (res.ok) {
+            alert("Account created! You can login now.");
+        }
+    }
+
+</script>
+
+</body>
+</html>

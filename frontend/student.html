@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Student Panel – StudyHUB</title>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #eef1f7;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .header {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logout-btn {
+            padding: 8px 16px;
+            background: #ef4444;
+            color: white;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 14px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            margin-bottom: 25px;
+        }
+
+        .card-header {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+
+        .assignment-row {
+            padding: 12px 0;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .btn-submit {
+            background: #2563eb;
+            color: white;
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .modal-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.45);
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal {
+            background: white;
+            padding: 25px;
+            width: 350px;
+            border-radius: 14px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 120px;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            margin-top: 10px;
+        }
+
+        .submit-btn {
+            width: 100%;
+            margin-top: 12px;
+            padding: 12px;
+            background: #10b981;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            border: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="header">
+    <span id="studentName"></span>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+</div>
+
+<div class="card">
+    <div class="card-header">Your Courses</div>
+    <div id="coursesList"></div>
+</div>
+
+<div class="card">
+    <div class="card-header">Assignments</div>
+    <div id="assignmentsList"></div>
+</div>
+
+<div class="card">
+    <div class="card-header">Grades</div>
+    <div id="gradesList"></div>
+</div>
+
+<!-- SUBMIT MODAL -->
+<div class="modal-bg" id="submitModal">
+    <div class="modal">
+        <h2>Submit Assignment</h2>
+
+        <label>Your Answer:</label>
+        <textarea id="answerField"></textarea>
+
+        <label>Attach file (optional):</label>
+        <input type="file" id="fileField">
+
+        <button class="submit-btn" onclick="submitAssignment()">Send</button>
+    </div>
+</div>
+
+<script>
+    const API = "http://localhost:3009";
+    const userId = Number(localStorage.getItem("userId"));
+    const userName = localStorage.getItem("userName");
+
+    if (!userId) window.location.href = "login.html";
+
+    document.getElementById("studentName").textContent = "👤 " + userName;
+
+    function logout() {
+        localStorage.clear();
+        window.location.href = "login.html";
+    }
+
+    let currentAssignmentId = null;
+
+    async function loadData() {
+        const [assignments, courses, submissions] = await Promise.all([
+            fetch(API + "/assignments").then(r => r.json()),
+            fetch(API + "/courses").then(r => r.json()),
+            fetch(API + "/submissions/student/" + userId).then(r => r.json())
+        ]);
+
+        /* COURSES */
+        const cList = document.getElementById("coursesList");
+        cList.innerHTML = courses.map(c => `📘 ${c.title}`).join("<br>");
+
+        /* ASSIGNMENTS */
+        const aList = document.getElementById("assignmentsList");
+        aList.innerHTML = "";
+
+        assignments.forEach(a => {
+            const sub = submissions.find(s => s.assignment.id === a.id);
+
+            aList.innerHTML += `
+                <div class="assignment-row">
+                    <div>
+                        <b>${a.title}</b> — ${a.deadline}<br>
+                        ${sub ? "<span style='color:green'>Submitted ✔</span>" : "<span style='color:red'>Not submitted ✖</span>"}
+                    </div>
+
+                    <button class="btn-submit" onclick="openSubmit(${a.id})">
+                        ${sub ? "Resubmit" : "Submit"}
+                    </button>
+                </div>
+            `;
+        });
+
+        /* GRADES */
+        const gList = document.getElementById("gradesList");
+        gList.innerHTML = "";
+
+        submissions.forEach(s => {
+            gList.innerHTML += `
+                <div class="assignment-row">
+                    <div>
+                        <b>${s.assignment.title}</b><br>
+                        ${s.grade !== null ? `Grade: <b>${s.grade}</b>` : "Waiting for review"}
+                    </div>
+                    ${s.fileUrl ? `<a href="${API}/${s.fileUrl}" target="_blank">📎 File</a>` : ""}
+                </div>
+            `;
+        });
+
+        if (!submissions.length) {
+            gList.innerHTML = "<i>No grades yet</i>";
+        }
+    }
+
+    /* SUBMIT HOMEWORK */
+    function openSubmit(id) {
+        currentAssignmentId = id;
+        document.getElementById("submitModal").style.display = "flex";
+    }
+
+    async function submitAssignment() {
+        const text = document.getElementById("answerField").value.trim();
+        const file = document.getElementById("fileField").files[0];
+
+        if (!text && !file) {
+            return alert("Answer or file is required!");
+        }
+
+        const form = new FormData();
+        form.append("assignmentId", currentAssignmentId);
+        form.append("studentId", userId);
+        form.append("answerText", text);
+        if (file) form.append("file", file);
+
+        await fetch(API + "/submissions", {
+            method: "POST",
+            body: form
+        });
+
+        alert("Submitted!");
+        document.getElementById("submitModal").style.display = "none";
+        document.getElementById("answerField").value = "";
+        document.getElementById("fileField").value = "";
+
+        loadData();
+    }
+
+    loadData();
+</script>
+
+</body>
+</html>
